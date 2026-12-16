@@ -1,0 +1,15 @@
+# M5 - Pipeline Register Verification
+
+Pipeline boundaries:
+- IF/ID: 33 bits
+- ID/EX: 104 bits
+- EX/MEM: 91 bits
+- MEM/WB: 21 bits
+
+Tests:
+- Reset
+- Data propagation
+- Pipeline stalls
+- Pipeline flushes
+
+Result: PENDING
