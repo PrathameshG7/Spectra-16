@@ -14,4 +14,4 @@ Tests:
 - Randomised input combinations
 
 Simulation tool: ChipXpert Lab
-Result: PENDING
+Result: PASS
