@@ -12,4 +12,4 @@ Tests:
 - Pipeline stalls
 - Pipeline flushes
 
-Result: PENDING
+Result: PASS
