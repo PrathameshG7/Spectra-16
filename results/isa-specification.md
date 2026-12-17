@@ -95,7 +95,6 @@ The result is written to `rd`. The output is 16 bits, so the final sum is trunca
 - Instruction memory contains 256 16-bit words and is addressed using `PC[7:0]`.
 - Data memory contains 256 16-bit words and is addressed using the low eight bits of the effective address.
 - Addresses are word-indexed in this RTL. There is no byte-addressed memory interface.
-- The RTL does not implement the sticky fault mechanism or out-of-range access trap described in an earlier ISA draft.
 
 ## Arithmetic behaviour
 
