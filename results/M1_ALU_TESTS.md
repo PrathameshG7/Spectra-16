@@ -23,7 +23,7 @@ The test cases are directed examples. The testbench in the repository does not c
 
 **PASS**
 
-The ALU test was recorded as passing during development.
+The ALU testbench passed in ChipXpert Lab.
 
 Testbench: `testbench/tb_spectra16_alu.v`
 
