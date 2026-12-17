@@ -42,6 +42,7 @@ module spectra16_execute_stage (
     wire [3:0] opcode = instruction[15:12];
 
     // Forwarding control
+
     wire [1:0] forward_a;
     wire [1:0] forward_b;
 
@@ -76,7 +77,8 @@ module spectra16_execute_stage (
         (forward_b == 2'b01) ? memwb_forward_in[20:5] :
                                rs2_value;
 
-    // ALU operands
+    // Standard ALU
+
     wire [15:0] alu_a;
     wire [15:0] alu_b;
 
@@ -97,7 +99,18 @@ module spectra16_execute_stage (
         .zero(alu_zero)
     );
 
-    // Branch comparison uses forwarded operands
+    // DOT8 accelerator
+
+    wire [15:0] dot8_result;
+
+    spectra16_dot8_unit dot8_unit (
+        .a(forwarded_rs1),
+        .b(forwarded_rs2),
+        .result(dot8_result)
+    );
+
+    // Branch comparison
+
     wire equal;
     wire branch_taken;
 
@@ -116,11 +129,14 @@ module spectra16_execute_stage (
     assign redirect_addr =
         jump ? immediate : branch_target;
 
-    // JAL writes the return address
+    // Select result for writeback.
+
     wire [15:0] result_value;
 
     assign result_value =
-        jal ? pc_plus_one : alu_result;
+        jal ? pc_plus_one :
+        (opcode == 4'hC) ? dot8_result :
+                           alu_result;
 
     wire out_reg_write = valid && reg_write;
     wire out_mem_read = valid && mem_read;
@@ -128,7 +144,8 @@ module spectra16_execute_stage (
     wire out_mem_to_reg = valid && mem_to_reg;
     wire out_halt = valid && halt;
 
-    // Store data is forwarded too
+    // EX/MEM bundle
+
     wire [90:0] exmem_in;
 
     assign exmem_in = {
