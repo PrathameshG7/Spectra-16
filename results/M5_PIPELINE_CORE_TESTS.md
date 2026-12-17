@@ -42,6 +42,6 @@ The repository also contains testbenches for the fetch stage, decode stage, exec
 
 **PASS**
 
-I reported the five-stage pipeline integration test passing, including a repeated successful run.
+The five-stage pipeline integration testbench passed on repeated runs.
 
 Main integration testbench: `testbench/tb_spectra16_pipeline_core.v`
