@@ -240,5 +240,4 @@ The implementation is RTL-based and simulation-verified. Physical fabrication an
 
 ## Project Status
 
-The processor implementation, DOT8 extension, integration verification, and benchmark stage are complete. The current stage focuses on documentation, repository organization, and reproducibility.
-
+The processor RTL, DOT8 extension, integration tests, and M8 benchmark are complete. The repository contains the source code, testbenches, and milestone records.
