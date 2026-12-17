@@ -27,4 +27,5 @@ The PC register is 16 bits wide. Instruction memory is 256 words deep and is add
 **PASS**
 
 The PC and memory testbench passed in ChipXpert Lab.
+
 Testbench: `testbench/tb_spectra16_m3.v`
