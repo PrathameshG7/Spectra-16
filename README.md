@@ -2,9 +2,9 @@
 
 ### A Custom 16-bit Pipelined RISC Processor with Packed INT8 Dot-Product Acceleration
 
-SPECTRA-16 is a custom 16-bit RISC processor implemented in Verilog. It features a five-stage pipeline, hardware data-hazard handling, operand forwarding, and a custom DOT8 instruction for packed signed 8-bit dot-product computation.
+SPECTRA-16 is a custom 16-bit RISC processor I implemented in Verilog. It has a five-stage pipeline, load-use hazard detection, operand forwarding, and a custom DOT8 instruction for packed signed 8-bit dot-product calculations.
 
-The project focuses on processor architecture, RTL design, instruction-set development, and simulation-based verification.
+I began with a single-cycle reference core and then built the pipelined core. The repository contains the RTL, instruction-set documentation, simulation testbenches, and milestone records.
 
 ## Features
 
