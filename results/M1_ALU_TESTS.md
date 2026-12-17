@@ -1,17 +1,22 @@
-# M1 - ALU Verification
+# M1 — ALU Verification
 
-Module: spectra16_alu
-Data width: 16 bits
-Operations: 8
+- Module: `spectra16_alu`
+- Datapath width: 16 bits
+- ALU function width: 3 bits
+- Supported functions: ADD, SUB, AND, OR, XOR, signed SLT, logical shift left, logical shift right
 
-Tests:
+## Test coverage
+
 - Arithmetic operations
 - Logic operations
-- Signed comparisons
-- Shifts
-- Overflow and wraparound
-- Zero flag
-- Randomised input combinations
+- Signed comparison
+- Shift operations
+- Zero output
+- Overflow/wraparound behavior
+- Randomized input combinations
 
-Simulation tool: ChipXpert Lab
-Result: PASS
+## Result
+
+**PASS** — ALU verification was recorded as passing in the project test history.
+
+Simulation environment: ChipXpert Lab.
