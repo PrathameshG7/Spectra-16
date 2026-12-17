@@ -33,7 +33,7 @@ This test program exercises BEQ. It does not by itself demonstrate that every in
 
 **PASS**
 
-The single-cycle CPU integration test was recorded as passing during development.
+The single-cycle CPU integration testbench passed in ChipXpert Lab.
 
 Testbench: `testbench/tb_spectra16_core.v`
 Simulation environment: ChipXpert Lab.
