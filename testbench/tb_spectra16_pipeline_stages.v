@@ -13,17 +13,24 @@ module tb_spectra16_pipeline_stages;
     reg [32:0] ifid_in;
     reg [103:0] idex_in;
     reg [90:0] exmem_in;
-    reg [20:0] memwb_in;
+    reg [21:0] memwb_in;
 
     wire [32:0] ifid_out;
     wire [103:0] idex_out;
     wire [90:0] exmem_out;
-    wire [20:0] memwb_out;
+    wire [21:0] memwb_out;
+
+    reg [32:0] expected_ifid;
+    reg [103:0] expected_idex;
+    reg [90:0] expected_exmem;
+    reg [21:0] expected_memwb;
 
     integer errors;
 
+    // Device under test
     spectra16_pipeline_stages dut (
-        .clk(clk), .rst(rst),
+        .clk(clk),
+        .rst(rst),
 
         .ifid_enable(ifid_enable),
         .ifid_flush(ifid_flush),
@@ -68,7 +75,12 @@ module tb_spectra16_pipeline_stages;
         exmem_in = 0;
         memwb_in = 0;
 
-        // 1. Reset all stages
+        expected_ifid = 0;
+        expected_idex = 0;
+        expected_exmem = 0;
+        expected_memwb = 0;
+
+        // TEST 1: Synchronous reset
         @(posedge clk);
         #1;
         rst = 0;
@@ -76,14 +88,16 @@ module tb_spectra16_pipeline_stages;
         if (ifid_out !== 33'b0 ||
             idex_out !== 104'b0 ||
             exmem_out !== 91'b0 ||
-            memwb_out !== 21'b0) begin
+            memwb_out !== 22'b0) begin
+
             $display("FAIL: RESET");
             errors = errors + 1;
         end
         else
             $display("PASS: RESET");
 
-        // 2. Load pipeline data
+
+        // TEST 2: Data propagation
         @(negedge clk);
 
         ifid_enable = 1;
@@ -91,38 +105,48 @@ module tb_spectra16_pipeline_stages;
         exmem_enable = 1;
         memwb_enable = 1;
 
-        ifid_in = {1'b1, 16'h1234, 16'hABCD};
-
-        idex_in = {
-            1'b1, 16'h1234, 16'hABCD,
-            16'h5678, 16'h9ABC, 16'hDEF0,
-            3'd1, 3'd2, 3'd3, 3'b101,
-            11'b10101010101
+        ifid_in = {
+            1'b1,
+            16'h1234,
+            16'hABCD
         };
+
+        idex_in = {13{8'hA5}};
 
         exmem_in = {
-            1'b1, 16'h1111, 16'h2222,
-            16'h3333, 16'h4444, 3'd5,
-            4'b1111, 1'b1, 16'h5555,
-            1'b1, 1'b0
+            3'b101,
+            {11{8'h3C}}
         };
 
-        memwb_in = {1'b1, 16'hCAFE, 3'd6, 1'b1};
+        memwb_in = {
+            1'b1,
+            16'hCAFE,
+            3'd6,
+            1'b1,
+            1'b0
+        };
+
+        expected_ifid = ifid_in;
+        expected_idex = idex_in;
+        expected_exmem = exmem_in;
+        expected_memwb = memwb_in;
 
         @(posedge clk);
         #1;
 
-        if (ifid_out !== ifid_in ||
-            idex_out !== idex_in ||
-            exmem_out !== exmem_in ||
-            memwb_out !== memwb_in) begin
+        if (ifid_out !== expected_ifid ||
+            idex_out !== expected_idex ||
+            exmem_out !== expected_exmem ||
+            memwb_out !== expected_memwb) begin
+
             $display("FAIL: DATA PROPAGATION");
             errors = errors + 1;
         end
         else
             $display("PASS: DATA PROPAGATION");
 
-        // 3. Test pipeline stalls
+
+        // TEST 3: Pipeline stalls
         @(negedge clk);
 
         ifid_enable = 0;
@@ -130,46 +154,39 @@ module tb_spectra16_pipeline_stages;
         exmem_enable = 0;
         memwb_enable = 0;
 
+        // Change inputs while pipeline is stalled
         ifid_in = 33'h1;
         idex_in = 104'h1;
         exmem_in = 91'h1;
-        memwb_in = 21'h1;
+        memwb_in = 22'h1;
 
         @(posedge clk);
         #1;
 
-        if (ifid_out !== {1'b1, 16'h1234, 16'hABCD} ||
-            idex_out !== {
-                1'b1, 16'h1234, 16'hABCD,
-                16'h5678, 16'h9ABC, 16'hDEF0,
-                3'd1, 3'd2, 3'd3, 3'b101,
-                11'b10101010101
-            } ||
-            exmem_out !== {
-                1'b1, 16'h1111, 16'h2222,
-                16'h3333, 16'h4444, 3'd5,
-                4'b1111, 1'b1, 16'h5555,
-                1'b1, 1'b0
-            } ||
-            memwb_out !== {1'b1, 16'hCAFE, 3'd6, 1'b1}) begin
+        if (ifid_out !== expected_ifid ||
+            idex_out !== expected_idex ||
+            exmem_out !== expected_exmem ||
+            memwb_out !== expected_memwb) begin
+
             $display("FAIL: STALL");
             errors = errors + 1;
         end
         else
             $display("PASS: STALL");
 
-        // 4. Test pipeline flush
-        @(negedge clk);
 
-        ifid_flush = 1;
-        idex_flush = 1;
-        exmem_flush = 1;
-        memwb_flush = 1;
+        // TEST 4: Pipeline flush
+        @(negedge clk);
 
         ifid_enable = 1;
         idex_enable = 1;
         exmem_enable = 1;
         memwb_enable = 1;
+
+        ifid_flush = 1;
+        idex_flush = 1;
+        exmem_flush = 1;
+        memwb_flush = 1;
 
         @(posedge clk);
         #1;
@@ -177,13 +194,16 @@ module tb_spectra16_pipeline_stages;
         if (ifid_out !== 33'b0 ||
             idex_out !== 104'b0 ||
             exmem_out !== 91'b0 ||
-            memwb_out !== 21'b0) begin
+            memwb_out !== 22'b0) begin
+
             $display("FAIL: FLUSH");
             errors = errors + 1;
         end
         else
             $display("PASS: FLUSH");
 
+
+        // Final result
         if (errors == 0)
             $display("ALL PIPELINE STAGE TESTS PASSED");
         else
