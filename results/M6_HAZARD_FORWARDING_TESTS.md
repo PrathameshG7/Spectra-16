@@ -34,7 +34,7 @@ The integrated pipeline regression also checks ALU forwarding, store-data forwar
 
 **PASS**
 
-I reported the standalone hazard and forwarding tests, as well as the integrated M6 checks, passing.
+The standalone hazard-unit and forwarding-unit testbenches passed, along with the integrated pipeline checks.
 
 Testbenches:
 - `testbench/tb_spectra16_hazard_unit.v`
