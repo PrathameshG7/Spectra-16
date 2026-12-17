@@ -1,57 +1,53 @@
-# SPECTRA-16 Architecture — Draft v0.1
+# SPECTRA-16 Architecture
 
-## Project goal
+## Overview
 
-Design and verify a small custom 16-bit RISC processor and study the performance/area trade-off of a packed signed-INT8 dot-product instruction. The project is simulation-only: it does not claim fabricated-silicon measurements.
+SPECTRA-16 is a custom 16-bit RISC processor I designed in Verilog. The repository contains a single-cycle reference core and a five-stage pipelined core. The pipelined implementation is the main processor used for the hazard, forwarding, and DOT8 integration tests.
 
-## Research question
+## Main parameters
 
-For defined small quantised neural-network workloads, how does a custom packed-INT8 dot-product instruction change instruction count and cycle count, and what additional logic area and timing cost does it introduce?
-
-## Initial architectural parameters
-
-| Property | Initial choice |
+| Property | Implemented value |
 |---|---|
-| Data width | 16 bits |
-| Instruction width | 16 bits, fixed length |
-| General-purpose registers | 8 × 16-bit, all writable |
-| Register aliases by convention | R6 = link register; R7 = stack pointer |
-| Program counter | 8-bit word address |
-| Instruction memory prototype | 256 × 16-bit words |
-| Data address | 16-bit word address |
-| Data memory prototype | 256 × 16-bit words; valid addresses 0–255 |
-| Execution order | In-order |
-| Reference implementation | Single-cycle / non-pipelined RTL CPU |
-| Optimised implementation | Five-stage pipeline |
-| Memory organisation | Harvard (separate instruction and data memories) |
-| Reset | Synchronous, active-high |
-| Arithmetic | 16-bit two's-complement; results wrap modulo 2^16 unless noted |
-| Accelerator accumulator | 32-bit two's-complement, wraps modulo 2^32 |
+| Datapath width | 16 bits |
+| Instruction width | 16 bits |
+| Program counter register | 16 bits |
+| Register file | 8 x 16 bits |
+| Instruction memory | 256 x 16-bit words |
+| Data memory | 256 x 16-bit words |
+| Pipeline stages | IF, ID, EX, MEM, WB |
+| Pipeline register widths | 33, 104, 91, and 22 bits |
+| Reset | Synchronous, active high |
 
-The 8-bit PC and 256-word instruction memory are intentional prototype limits. They keep the first hardware model modest while the processor's data path and instructions are 16-bit. A later revision may expand program memory and PC width, but that is not part of v0.1.
+## Processor organization
 
-## Main blocks
+The pipelined core connects these stages:
 
-1. Program counter and instruction memory
-2. Instruction decoder / control unit
-3. Eight-register register file
-4. 16-bit ALU
-5. Signed 16×16 low-result multiplier
-6. 32-bit DOT8 accumulator and packed dot-product unit
-7. Data memory and address-range check
-8. Branch/jump control
-9. Pipeline registers: IF/ID, ID/EX, EX/MEM, MEM/WB
-10. Hazard detection, forwarding and flush logic
+1. **Fetch:** Reads the instruction at the low eight bits of the 16-bit PC and advances or redirects the PC.
+2. **Decode:** Decodes the instruction, reads the register file, creates the immediate, and forms the ID/EX control and data bundle.
+3. **Execute:** Performs ALU operations, DOT8 arithmetic, branch comparisons, jump decisions, and forwarding selection.
+4. **Memory:** Performs data-memory reads and writes and forms the MEM/WB bundle.
+5. **Writeback:** Writes results to the register file and records the halted state.
 
-## Development strategy
+The processor has separate instruction and data memories. Both hold 256 16-bit words. The instruction memory is addressed by `pc[7:0]`; the data memory receives the low eight bits of the effective address.
 
-First make a small non-pipelined CPU that acts as the architectural reference. Then build the pipeline and compare committed architectural state after each instruction against the reference model. Add DOT8 only after normal integer instructions are stable.
+## Register file
 
-## Out of scope for v0.1
+There are eight general-purpose 16-bit registers. R0 is writable. JAL writes `PC + 1` to R6. The design does not implement a dedicated hardwired-zero register.
 
-- Physical fabrication or tapeout
-- Operating system or cache hierarchy
-- Virtual memory, interrupts and privilege modes
-- Floating-point arithmetic
-- DMA and external bus protocols
-- Claims about real silicon power or speed
+## Pipeline control
+
+The hazard unit detects a load-use dependency and can stall fetch while inserting a bubble into ID/EX. The forwarding unit selects a matching value from EX/MEM or MEM/WB. EX/MEM forwarding is not selected for a load because the loaded data is not available from that stage. The execute stage also uses forwarded operands for branch comparisons and store data.
+
+Branch redirection and HALT control are connected to the pipeline. The integration testbench checks branch forwarding, wrong-path flushing, load-use stalling, and stopping after HALT.
+
+## DOT8 extension
+
+DOT8 is opcode `0xC`. It treats each source register as two signed INT8 lanes, multiplies corresponding lanes, adds the products, and writes the low 16 bits of the result to the destination register. Each DOT8 instruction produces its own result. There is no separate DOT8 accumulator in this implementation.
+
+## Addressing details
+
+The PC register is 16 bits wide, but the instruction memory uses only `pc[7:0]`. Data-memory addresses are also reduced to their low eight bits at the memory interface. The RTL does not implement the fault and out-of-range handling described in some earlier design drafts.
+
+## Verification boundary
+
+I verified the design through Verilog simulation in ChipXpert Lab. The repository does not contain an FPGA implementation, a physical prototype, or fabricated silicon measurements. For that reason I do not report physical clock frequency, chip area, power, or board-level performance.

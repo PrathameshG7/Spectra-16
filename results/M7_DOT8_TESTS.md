@@ -1,36 +1,46 @@
-# M7 — DOT8 Arithmetic Unit and Pipeline Integration
+# M7: DOT8 Arithmetic and Pipeline Integration
+
+For M7 I added DOT8 as an instruction in the SPECTRA-16 instruction set and connected its arithmetic unit to the execute stage.
 
 ## Instruction
 
-Opcode: `0xC`
+- Opcode: `0xC`
+- Destination: `instruction[11:9]`
+- First source: `instruction[8:6]`
+- Second source: `instruction[5:3]`
 
-DOT8 interprets each 16-bit source register as two signed 8-bit lanes and computes:
+Each source register contains two signed 8-bit values. DOT8 calculates:
 
-`result = signed(A[7:0]) × signed(B[7:0]) + signed(A[15:8]) × signed(B[15:8])`
+`result = signed(A[7:0]) * signed(B[7:0]) + signed(A[15:8]) * signed(B[15:8])`
 
-The architectural result is 16 bits; the sum is truncated to 16 bits.
+The result is written to the destination register and truncated to 16 bits. It is an individual dot-product result, not a cumulative accumulator operation.
 
-## Unit test coverage
+## Unit tests
 
-- Positive dot product: `16'h0203 · 16'h0405 = 16'h0017` (23)
-- Mixed-sign lanes: `16'hFE03 · 16'h0405 = 16'h0007` (7)
-- Negative lane combinations
-- Signed boundary values
-- Zero inputs
-- 16-bit wraparound behavior
+I checked positive values, mixed signs, negative lane combinations, signed boundary values, zero inputs, and 16-bit wraparound.
 
-## Pipeline integration coverage
+Examples include:
+
+- `16'h0203` with `16'h0405` gives `16'h0017` (23).
+- `16'hFE03` with `16'h0405` gives `16'h0007` (7).
+
+## Pipeline integration
+
+I also checked:
 
 - DOT8 instruction decode and register writeback
-- Operand forwarding into DOT8
-- Positive and mixed-sign arithmetic results
-- Store/load of packed input data
+- Correct positive and mixed-sign results
+- Store and load of packed input data
 - DOT8 immediately after a load
-- Load-use hazard stall for a DOT8 consumer
+- The load-use stall when DOT8 needs a value that has just been loaded
+
+The DOT8-after-load test checks for exactly one load-use stall.
 
 ## Result
 
-**PASS** — The project owner reported that all DOT8 unit tests passed and the DOT8 pipeline integration test passed.
+**PASS**
+
+I reported the DOT8 unit tests and the pipeline integration test passing.
 
 Testbenches:
 - `testbench/tb_spectra16_dot8_unit.v`

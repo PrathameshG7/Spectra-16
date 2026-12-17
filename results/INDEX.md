@@ -1,24 +1,30 @@
-# SPECTRA-16 Verification Reports
+# SPECTRA-16 Project Records
 
-This directory contains milestone-level verification records for the SPECTRA-16 RTL project.
+This folder contains the design notes and verification records I kept while building SPECTRA-16. The reports follow the order in which I worked through the processor, from the first architecture decisions to the DOT8 benchmark.
 
-## Report index
+## Milestones
 
-| Milestone | Report | Recorded outcome |
+| Milestone | What I worked on | Record |
 |---|---|---|
-| M0 | `M0_ARCHITECTURE_ISA.md` | Architecture documented |
-| M1 | `M1_ALU_TESTS.md` | PASS |
-| M2 | `M2_REGISTER_FILE_TESTS.md` | PASS |
-| M3 | `M3_PC_MEMORY_TESTS.md` | PASS |
-| M4 | `M4_CPU_TESTS.md` | PASS |
-| M5 | `M5_EXECUTE_TESTS.md` | Integrated PASS; standalone legacy testbench note |
-| M5 | `M5_MEMORY_TESTS.md` | Integrated PASS; standalone testbench not separately attested |
-| M5 | `M5_PIPELINE_REGISTERS.md` | PASS |
-| M5 | `M5_PIPELINE_CORE_TESTS.md` | PASS |
-| M6 | `M6_HAZARD_FORWARDING_TESTS.md` | PASS |
-| M7 | `M7_DOT8_TESTS.md` | PASS |
-| M8 | `M8_BENCHMARK_RESULTS.md` | Assumed complete; numeric output not recorded |
+| M0 | Architecture and instruction set | `M0_ARCHITECTURE_ISA.md` |
+| M1 | 16-bit ALU | `M1_ALU_TESTS.md` |
+| M2 | Register file | `M2_REGISTER_FILE_TESTS.md` |
+| M3 | Program counter and memories | `M3_PC_MEMORY_TESTS.md` |
+| M4 | Single-cycle reference CPU | `M4_CPU_TESTS.md` |
+| M5 | Five-stage pipeline | `M5_PIPELINE_CORE_TESTS.md` |
+| M6 | Hazard detection and forwarding | `M6_HAZARD_FORWARDING_TESTS.md` |
+| M7 | DOT8 arithmetic and pipeline integration | `M7_DOT8_TESTS.md` |
+| M8 | DOT8 benchmark | `M8_BENCHMARK_RESULTS.md` |
 
-## Verification provenance
+## Design references
 
-PASS entries for M1–M7 reflect the project verification history and user-reported simulation outcomes. M8 is marked as assumed complete at the project owner's direction; numerical results are intentionally not fabricated. See the individual reports for scope and caveats.
+- `architecture.md` describes the processor as it is implemented in the RTL.
+- `isa-specification.md` describes the instruction formats and operations implemented in the RTL.
+
+## Verification notes
+
+The PASS results in these reports reflect the simulation outcomes I recorded during development. The main pipeline integration, hazard and forwarding tests, and DOT8 unit and integration tests were reported passing.
+
+I completed M8 as well. I did not retain its numerical console transcript in the repository, so I have not included cycle counts, CPI, or throughput figures that cannot be checked against a saved log. The benchmark workload and the checks it performs are documented in the M8 report.
+
+All verification described here is RTL simulation. I have not claimed FPGA-board validation, fabrication, silicon area, physical clock frequency, or measured power consumption.

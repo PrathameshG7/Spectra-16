@@ -1,4 +1,6 @@
-# M3 — Program Counter and Memory Verification
+# M3: Program Counter and Memory Verification
+
+For this milestone I checked the program counter, instruction memory, and data memory as separate blocks.
 
 ## Modules
 
@@ -6,23 +8,24 @@
 - `spectra16_instruction_memory`
 - `spectra16_data_memory`
 
-## Test coverage
+## Tests I ran
 
 - Program-counter reset
 - Sequential program-counter increment
-- Redirect to a supplied address
-- Instruction-memory read
-- Data-memory write and read
-- Isolation between data-memory addresses
-- Disabled data-memory write behavior
+- Redirecting the program counter to a supplied address
+- Reading an instruction from instruction memory
+- Writing to and reading from data memory
+- Keeping values at separate data-memory addresses independent
+- Confirming that a disabled write does not change memory
 
-## Memory organization
+## Addressing
 
-- Instruction memory: 256 × 16 bits, addressed by the low eight bits of the PC
-- Data memory: 256 × 16 bits, addressed by an 8-bit address
+The PC register is 16 bits wide. Instruction memory is 256 words deep and is addressed using `pc[7:0]`. Data memory is also 256 words deep and receives the low eight bits of the effective address. Both memories store 16-bit words.
 
 ## Result
 
-**PASS** — PC and memory milestone was recorded as complete in the project verification history.
+**PASS**
 
-Testbench: `testbench/tb_spectra16_m3.v`.
+The PC and memory tests were recorded as passing during development.
+
+Testbench: `testbench/tb_spectra16_m3.v`

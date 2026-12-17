@@ -1,118 +1,105 @@
-# SPECTRA-16 ISA Specification — Draft v0.1
+# SPECTRA-16 Instruction Set Specification
 
-All instructions are exactly 16 bits. Bit 15 is the most significant bit. All memory addresses are **word addresses**, not byte addresses.
+This document describes the instruction encodings implemented in the current SPECTRA-16 RTL.
+
+All instructions are 16 bits wide. The opcode is `instruction[15:12]`.
 
 ## Registers
 
-- `R0`–`R7`: eight writable 16-bit general-purpose registers.
-- `R6` is conventionally used as the link register by `JAL`.
-- `R7` is conventionally used as the stack pointer.
-- There is no hardwired zero register.
-- `PC`: 8-bit instruction word address, covering prototype addresses 0–255.
-- `ACC`: dedicated 32-bit accumulator used by DOT8.
+- R0 through R7 are eight 16-bit general-purpose registers.
+- R0 is writable. It is not a hardwired zero register.
+- JAL writes the return address, `PC + 1`, to R6.
+- The RTL does not enforce a special role for R7.
 
 ## Instruction formats
 
-### R-type — register ALU operations
+### R-type
 
-`[15:12] opcode=0000 | [11:9] rd | [8:6] rs1 | [5:3] rs2 | [2:0] function`
+`[15:12] opcode | [11:9] rd | [8:6] rs1 | [5:3] rs2 | [2:0] function`
 
-### I-type — immediate and memory operations
+### Immediate and memory instructions
 
-`[15:12] opcode | [11:9] rd-or-store-source | [8:6] rs1-or-base | [5:0] imm6`
+`[15:12] opcode | [11:9] rd or store source | [8:6] rs1 or base | [5:0] immediate`
 
-`imm6` is sign-extended for ADDI, LD, ST and address calculations. ANDI, ORI and XORI zero-extend it.
+ADDI, LD, and ST sign-extend the six-bit immediate. ANDI, ORI, and XORI zero-extend it.
 
-### B-type — conditional branch
+### Conditional branches
 
-`[15:12] opcode | [11:9] rs1 | [8:6] rs2 | [5:0] offset6`
+`[15:12] opcode | [11:9] rs1 | [8:6] rs2 | [5:0] offset`
 
-`offset6` is a signed word offset relative to `PC + 1`.
+The six-bit offset is sign-extended. The target is calculated relative to `PC + 1`.
 
-### J-type — absolute jump
+### Jump and jump-and-link
 
-`[15:12] opcode | [11:4] target8 | [3:0] reserved=0000`
+`[15:12] opcode | [11:0] target`
 
-### LUI-type
+The 12-bit target is zero-extended to the 16-bit PC. JAL also writes `PC + 1` to R6.
 
-`[15:12] opcode | [11:9] rd | [8:0] imm9`
+### LUI
 
-`LUI` writes `{imm9, 7'b0}` to `rd`.
+`[15:12] opcode | [11:9] rd | [8:0] immediate`
 
-### X-type — extended arithmetic
+LUI writes `{instruction[8:0], 7'b0}` to the destination register.
 
-`[15:12] opcode=1110 | [11:9] rd | [8:6] rs1 | [5:3] rs2 | [2:0] xfunction`
+### DOT8
 
-## Major opcodes
+`[15:12] opcode=1100 | [11:9] rd | [8:6] rs1 | [5:3] rs2 | [2:0] unused`
 
-| Opcode | Mnemonic / format | Meaning |
+The low three bits are not used as an ALU function for DOT8.
+
+## Opcode table
+
+| Opcode | Mnemonic | Operation |
 |---|---|---|
 | `0x0` | R-type | Register-register ALU operation |
-| `0x1` | ADDI | `rd = rs1 + sext(imm6)` |
-| `0x2` | ANDI | `rd = rs1 & zext(imm6)` |
-| `0x3` | ORI | `rd = rs1 | zext(imm6)` |
-| `0x4` | XORI | `rd = rs1 ^ zext(imm6)` |
-| `0x5` | LD | `rd = MEM[rs1 + sext(imm6)]` |
-| `0x6` | ST | `MEM[rs1 + sext(imm6)] = rd` (field `[11:9]` is the source register) |
+| `0x1` | ADDI | `rd = rs1 + sign_extend(imm6)` |
+| `0x2` | ANDI | `rd = rs1 & zero_extend(imm6)` |
+| `0x3` | ORI | `rd = rs1 | zero_extend(imm6)` |
+| `0x4` | XORI | `rd = rs1 ^ zero_extend(imm6)` |
+| `0x5` | LD | Load from `MEM[rs1 + sign_extend(imm6)]` |
+| `0x6` | ST | Store the register in `[11:9]` to `MEM[rs1 + sign_extend(imm6)]` |
 | `0x7` | BEQ | Branch if `rs1 == rs2` |
 | `0x8` | BNE | Branch if `rs1 != rs2` |
-| `0x9` | J | `PC = target8` |
-| `0xA` | LUI | Load upper immediate as specified above |
-| `0xB` | JAL | `R6 = PC + 1`; `PC = target8` |
-| `0xC` | Reserved | Illegal instruction in v0.1 |
-| `0xD` | Reserved | Illegal instruction in v0.1 |
-| `0xE` | X-type | Extended arithmetic and DOT8 operations |
-| `0xF` | SYS | System instructions |
+| `0x9` | J | Jump to the zero-extended 12-bit target |
+| `0xA` | LUI | Write `{imm9, 7'b0}` to `rd` |
+| `0xB` | JAL | Write `PC + 1` to R6 and jump to the target |
+| `0xC` | DOT8 | Two-lane signed INT8 dot product |
+| `0xF` | NOP / HALT | `16'hF000` is NOP; `16'hF001` is HALT |
 
-## R-type function codes
+## R-type functions
 
-| Function | Instruction | Operation |
-|---|---|---|
-| `000` | ADD | `rd = rs1 + rs2` |
-| `001` | SUB | `rd = rs1 - rs2` |
-| `010` | AND | `rd = rs1 & rs2` |
-| `011` | OR | `rd = rs1 | rs2` |
-| `100` | XOR | `rd = rs1 ^ rs2` |
-| `101` | SLT | `rd = signed(rs1) < signed(rs2) ? 1 : 0` |
-| `110` | SLL | `rd = rs1 << rs2[3:0]` |
-| `111` | SRL | `rd = rs1 >> rs2[3:0]` (logical shift) |
+| Function | Operation |
+|---|---|
+| `000` | ADD |
+| `001` | SUB |
+| `010` | AND |
+| `011` | OR |
+| `100` | XOR |
+| `101` | Signed set-less-than |
+| `110` | Logical shift left |
+| `111` | Logical shift right |
 
-## X-type function codes
+The shift amount is taken from the low four bits of the second operand.
 
-| X-function | Instruction | Encoding constraints and operation |
-|---|---|---|
-| `000` | MUL | `rd = low16(signed(rs1) × signed(rs2))` |
-| `001` | ASR | `rd = signed(rs1) >>> rs2[3:0]` |
-| `010` | DOT8 | `ACC = ACC + signed(rs1[7:0])×signed(rs2[7:0]) + signed(rs1[15:8])×signed(rs2[15:8])`; `rd` must be `R0` and is ignored |
-| `011` | ACCCLR | Clear `ACC`; `rd`, `rs1` and `rs2` must be zero |
-| `100` | GETLO | `rd = ACC[15:0]`; `rs1` and `rs2` must be zero |
-| `101` | GETHI | `rd = ACC[31:16]`; `rs1` and `rs2` must be zero |
-| `110–111` | Reserved | Illegal instruction |
+## DOT8 operation
 
-DOT8 uses two packed signed INT8 lanes per 16-bit source register and a signed 32-bit accumulator. Accumulator overflow wraps modulo 2^32.
+For 16-bit source operands A and B:
 
-## System instructions
+`result = signed(A[7:0]) * signed(B[7:0]) + signed(A[15:8]) * signed(B[15:8])`
 
-- `16'hF000`: NOP
-- `16'hF001`: HALT
-- Any other SYS encoding is illegal in v0.1.
+The result is written to `rd`. The output is 16 bits, so the final sum is truncated to 16 bits. There is no architectural accumulator and no accumulation between separate DOT8 instructions.
 
-## Addressing and control-flow rules
+## Memory and PC behaviour
 
-- PC increments by one word for sequential execution.
-- Branch destination is `(PC + 1 + sext(offset6)) mod 256`.
-- J and JAL use the 8-bit absolute target field.
-- LD/ST use word addresses. Effective address is `rs1 + sext(imm6)`; only values 0–255 are valid in the prototype data memory.
-- An out-of-range memory access or illegal instruction sets a sticky `fault` status and halts the reference CPU. The pipelined CPU must expose equivalent architectural behaviour.
+- The PC register is 16 bits wide and advances by one for a sequential instruction.
+- Instruction memory contains 256 16-bit words and is addressed using `PC[7:0]`.
+- Data memory contains 256 16-bit words and is addressed using the low eight bits of the effective address.
+- Addresses are word-indexed in this RTL. There is no byte-addressed memory interface.
+- The RTL does not implement the sticky fault mechanism or out-of-range access trap described in an earlier ISA draft.
 
-## Arithmetic rules
+## Arithmetic behaviour
 
-- 16-bit register results wrap modulo 2^16.
-- Signed values use two's-complement representation.
-- SLT and MUL interpret inputs as signed.
-- Shift amount is the low four bits of the second operand.
-- No arithmetic flags are architecturally visible in v0.1.
-
-## Encoding discipline
-
-Reserved fields must be zero. The decoder must reject encodings that violate constraints. Before the full CPU decoder is written, this draft must be reviewed and frozen as ISA v1.0. If an encoding is changed later, update the version and add regression tests.
+- Register and ALU results are 16 bits wide.
+- Signed comparisons use two's-complement interpretation.
+- ADD, SUB, and DOT8 results retain the low 16 bits.
+- Logical shifts fill with zeros.

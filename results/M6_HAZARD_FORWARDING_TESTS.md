@@ -1,36 +1,40 @@
-# M6 — Hazard Detection and Data Forwarding Verification
+# M6: Hazard Detection and Forwarding
+
+After integrating the pipeline, I added separate logic for detecting load-use hazards and forwarding values to instructions that need them.
 
 ## Modules
 
 - `spectra16_hazard_unit`
 - `spectra16_forwarding_unit`
 
-## Hazard detection coverage
+## Hazard detection checks
 
-- Load-to-ADDI dependency on source operand 1
-- Load-to-R-type dependency on source operand 2
-- Load-to-store data dependency
-- Load-to-branch source dependency
-- No false stall when source and destination do not match
-- No stall for non-load producers
-- No stall for invalid producer or consumer
-- No source dependency for LUI or HALT
+The hazard testbench checks dependencies involving:
 
-## Forwarding coverage
+- ADDI reading a register being loaded
+- An R-type instruction reading the loaded value as its second source
+- A store using the loaded value as store data
+- A branch using a loaded value as a source
 
-- EX/MEM forwarding priority over MEM/WB
-- MEM/WB forwarding for either operand
-- Independent forwarding of both operands
-- Blocking an EX/MEM load result from the ALU forwarding path
-- No forwarding for unmatched or invalid producers/consumers
+It also checks cases where a stall should not happen, including non-load producers, disabled register writes, invalid pipeline entries, LUI, and HALT.
 
-## Integrated verification
+## Forwarding checks
 
-The pipeline integration regression also checked ALU forwarding, store-data forwarding, branch forwarding, and a single load-use stall. The project owner reported both standalone unit tests and integrated M6 verification as passing.
+The forwarding testbench checks:
+
+- EX/MEM priority over MEM/WB
+- Forwarding from MEM/WB
+- Forwarding both operands independently
+- Blocking an EX/MEM load result from the normal ALU forwarding path
+- No forwarding when there is no matching valid producer
+
+The integrated pipeline regression also checks ALU forwarding, store-data forwarding, and branch forwarding.
 
 ## Result
 
 **PASS**
+
+I reported the standalone hazard and forwarding tests, as well as the integrated M6 checks, passing.
 
 Testbenches:
 - `testbench/tb_spectra16_hazard_unit.v`
