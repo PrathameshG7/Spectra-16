@@ -176,7 +176,6 @@ Spectra-16/
 │   ├── tb_spectra16_forwarding_unit.v
 │   ├── tb_spectra16_hazard_unit.v
 │   ├── tb_spectra16_pipeline_core.v
-│   └── other module testbenches
 │
 ├── results/
 │
