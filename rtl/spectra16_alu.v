@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 
-// SPECTRA-16 v0.1: 16-bit integer ALU.
+// 16-bit arithmetic and logic unit.
 // ALU operation codes match the R-type ISA function field.
 module spectra16_alu (
     input  wire [15:0] a,
