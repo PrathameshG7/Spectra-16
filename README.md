@@ -170,12 +170,20 @@ Spectra-16/
 │   ├── tb_spectra16_alu.v
 │   ├── tb_spectra16_core.v
 │   ├── tb_spectra16_decode_stage.v
-│   ├── tb_spectra16_dot8_unit.v
+│   ├── tb_spectra16_dot8_benchmark.v
 │   ├── tb_spectra16_dot8_integration.v
+│   ├── tb_spectra16_dot8_unit.v
 │   ├── tb_spectra16_execute_stage.v
+│   ├── tb_spectra16_fetch_stage.v
 │   ├── tb_spectra16_forwarding_unit.v
 │   ├── tb_spectra16_hazard_unit.v
+│   ├── tb_spectra16_m3.v
+│   ├── tb_spectra16_memory_stage.v
 │   ├── tb_spectra16_pipeline_core.v
+│   ├── tb_spectra16_pipeline_reg.v
+│   ├── tb_spectra16_pipeline_stages.v
+│   ├── tb_spectra16_regfile.v
+│   └── tb_spectra16_writeback_stage.v
 │
 ├── results/
 │
