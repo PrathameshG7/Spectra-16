@@ -40,7 +40,7 @@ The DOT8-after-load test checks for exactly one load-use stall.
 
 **PASS**
 
-I reported the DOT8 unit tests and the pipeline integration test passing.
+The DOT8 unit testbench and pipeline integration testbench passed.
 
 Testbenches:
 - `testbench/tb_spectra16_dot8_unit.v`
