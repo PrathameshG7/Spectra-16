@@ -222,10 +222,13 @@ The M8 benchmark testbench evaluates:
 - Retired instruction count
 - Average cycles per instruction (CPI)
 - DOT8 operation count
+- DOT8 commit span
 - DOT8 throughput in operations per cycle
 - Load-use stall count
 
-Numerical benchmark values should be taken from the actual simulation output. Simulation throughput is not a measurement of physical clock frequency, power, or silicon performance.
+The benchmark testbench checks and prints these metrics when it runs. I completed the benchmark, but did not retain the numerical console output in the repository. Exact cycle, CPI, and throughput values should therefore be taken from a fresh simulation run.
+
+Simulation throughput is not a measurement of physical clock frequency, power, or silicon performance.
 
 ## Tools and Implementation
 
