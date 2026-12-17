@@ -24,8 +24,8 @@ module spectra16_pipeline_stages (
     // MEM/WB boundary
     input wire memwb_enable,
     input wire memwb_flush,
-    input wire [20:0] memwb_in,
-    output wire [20:0] memwb_out
+    input wire [21:0] memwb_in,
+    output wire [21:0] memwb_out
 );
 
     spectra16_pipeline_reg #(
@@ -62,7 +62,7 @@ module spectra16_pipeline_stages (
     );
 
     spectra16_pipeline_reg #(
-        .WIDTH(21)
+        .WIDTH(22)
     ) mem_wb_register (
         .clk(clk),
         .rst(rst),
