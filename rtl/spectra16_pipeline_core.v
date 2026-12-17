@@ -8,7 +8,7 @@ module spectra16_pipeline_core (
 );
 
     // --------------------------------
-    // IF: INSTRUCTION FETCH
+    // PIPELINE INTERCONNECTIONS
     // --------------------------------
 
     wire [15:0] fetch_pc;
@@ -17,37 +17,42 @@ module spectra16_pipeline_core (
     wire [15:0] ifid_pc_plus_one;
     wire [15:0] ifid_instruction;
 
-    // --------------------------------
-    // ID: INSTRUCTION DECODE
-    // --------------------------------
-
     wire [103:0] idex_bundle;
-
-    // --------------------------------
-    // EX: EXECUTE
-    // --------------------------------
-
     wire [90:0] exmem_bundle;
+    wire [21:0] memwb_bundle;
 
     wire branch_redirect;
     wire [15:0] branch_target;
-
-    // --------------------------------
-    // MEM: MEMORY ACCESS
-    // --------------------------------
-
-    wire [21:0] memwb_bundle;
-
-    // --------------------------------
-    // WB: WRITEBACK
-    // --------------------------------
 
     wire wb_valid;
     wire wb_we;
     wire [2:0] wb_wa;
     wire [15:0] wb_wd;
 
-    // Stop fetching after HALT reaches Execute.
+    // --------------------------------
+    // HAZARD CONTROL
+    // --------------------------------
+
+    wire hazard_stall;
+    wire hazard_flush;
+
+    spectra16_hazard_unit hazard_unit (
+        .ifid_valid(ifid_valid),
+        .ifid_instruction(ifid_instruction),
+
+        .idex_valid(idex_bundle[103]),
+        .idex_mem_read(idex_bundle[25]),
+        .idex_reg_write(idex_bundle[26]),
+        .idex_rd(idex_bundle[38:36]),
+
+        .stall_fetch(hazard_stall),
+        .flush_idex(hazard_flush)
+    );
+
+    // --------------------------------
+    // HALT CONTROL
+    // --------------------------------
+
     wire halt_in_ex;
     reg stop_fetch;
 
@@ -57,6 +62,7 @@ module spectra16_pipeline_core (
     always @(posedge clk) begin
         if (rst)
             stop_fetch <= 1'b0;
+
         else if (halt_in_ex || halted)
             stop_fetch <= 1'b1;
     end
@@ -64,15 +70,23 @@ module spectra16_pipeline_core (
     assign pc_out = fetch_pc;
 
     // --------------------------------
-    // STAGE 1: FETCH
+    // STAGE 1: INSTRUCTION FETCH
     // --------------------------------
 
     spectra16_fetch_stage fetch_stage (
         .clk(clk),
         .rst(rst),
 
-        .stall(stop_fetch || halted),
-        .flush(branch_redirect || halt_in_ex),
+        .stall(
+            stop_fetch ||
+            halted ||
+            hazard_stall
+        ),
+
+        .flush(
+            branch_redirect ||
+            halt_in_ex
+        ),
 
         .redirect(branch_redirect),
         .redirect_addr(branch_target),
@@ -85,7 +99,7 @@ module spectra16_pipeline_core (
     );
 
     // --------------------------------
-    // STAGE 2: DECODE
+    // STAGE 2: INSTRUCTION DECODE
     // --------------------------------
 
     spectra16_decode_stage decode_stage (
@@ -97,7 +111,12 @@ module spectra16_pipeline_core (
         .instruction(ifid_instruction),
 
         .idex_enable(1'b1),
-        .idex_flush(branch_redirect || halt_in_ex),
+
+        .idex_flush(
+            branch_redirect ||
+            halt_in_ex ||
+            hazard_flush
+        ),
 
         .wb_we(wb_we),
         .wb_wa(wb_wa),
@@ -107,7 +126,7 @@ module spectra16_pipeline_core (
     );
 
     // --------------------------------
-    // STAGE 3: EXECUTE
+    // STAGE 3: EXECUTE WITH FORWARDING
     // --------------------------------
 
     spectra16_execute_stage execute_stage (
@@ -115,6 +134,9 @@ module spectra16_pipeline_core (
         .rst(rst),
 
         .idex_in(idex_bundle),
+
+        .exmem_forward_in(exmem_bundle),
+        .memwb_forward_in(memwb_bundle),
 
         .exmem_enable(1'b1),
         .exmem_flush(1'b0),
@@ -126,7 +148,7 @@ module spectra16_pipeline_core (
     );
 
     // --------------------------------
-    // STAGE 4: MEMORY
+    // STAGE 4: MEMORY ACCESS
     // --------------------------------
 
     spectra16_memory_stage memory_stage (
