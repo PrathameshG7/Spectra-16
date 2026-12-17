@@ -27,6 +27,9 @@ module spectra16_decode_stage (
     wire [15:0] rs1_value;
     wire [15:0] rs2_value;
 
+    wire [15:0] rf_rs1_value;
+    wire [15:0] rf_rs2_value;
+
     reg [15:0] immediate;
     reg [2:0] alu_op;
 
@@ -43,25 +46,47 @@ module spectra16_decode_stage (
 
     wire [103:0] idex_in;
 
-    // Register file
+    // --------------------------------
+    // WRITEBACK-TO-DECODE FORWARDING
+    // --------------------------------
+
+    assign rs1_value =
+        (wb_we && (wb_wa == rs1_addr))
+        ? wb_wd : rf_rs1_value;
+
+    assign rs2_value =
+        (wb_we && (wb_wa == rs2_addr))
+        ? wb_wd : rf_rs2_value;
+
+    // --------------------------------
+    // REGISTER FILE
+    // --------------------------------
+
     spectra16_regfile registers (
         .clk(clk),
         .rst(rst),
+
         .we(wb_we),
         .wa(wb_wa),
         .wd(wb_wd),
+
         .ra1(rs1_addr),
-        .rd1(rs1_value),
+        .rd1(rf_rs1_value),
+
         .ra2(rs2_addr),
-        .rd2(rs2_value)
+        .rd2(rf_rs2_value)
     );
 
-    // Instruction decoder
+    // --------------------------------
+    // INSTRUCTION DECODER
+    // --------------------------------
+
     always @(*) begin
 
         rs1_addr = 0;
         rs2_addr = 0;
         rd = 0;
+
         immediate = 0;
         alu_op = 0;
 
@@ -78,7 +103,7 @@ module spectra16_decode_stage (
 
         case (opcode)
 
-            // Register arithmetic
+            // R-type arithmetic
             4'h0: begin
                 rd = instruction[11:9];
                 rs1_addr = instruction[8:6];
@@ -91,8 +116,12 @@ module spectra16_decode_stage (
             4'h1: begin
                 rd = instruction[11:9];
                 rs1_addr = instruction[8:6];
-                immediate = {{10{instruction[5]}},
-                              instruction[5:0]};
+
+                immediate = {
+                    {10{instruction[5]}},
+                    instruction[5:0]
+                };
+
                 alu_op = 3'b000;
                 alu_src_imm = 1;
                 reg_write = 1;
@@ -102,7 +131,9 @@ module spectra16_decode_stage (
             4'h2: begin
                 rd = instruction[11:9];
                 rs1_addr = instruction[8:6];
+
                 immediate = {10'b0, instruction[5:0]};
+
                 alu_op = 3'b010;
                 alu_src_imm = 1;
                 reg_write = 1;
@@ -112,7 +143,9 @@ module spectra16_decode_stage (
             4'h3: begin
                 rd = instruction[11:9];
                 rs1_addr = instruction[8:6];
+
                 immediate = {10'b0, instruction[5:0]};
+
                 alu_op = 3'b011;
                 alu_src_imm = 1;
                 reg_write = 1;
@@ -122,7 +155,9 @@ module spectra16_decode_stage (
             4'h4: begin
                 rd = instruction[11:9];
                 rs1_addr = instruction[8:6];
+
                 immediate = {10'b0, instruction[5:0]};
+
                 alu_op = 3'b100;
                 alu_src_imm = 1;
                 reg_write = 1;
@@ -132,8 +167,12 @@ module spectra16_decode_stage (
             4'h5: begin
                 rd = instruction[11:9];
                 rs1_addr = instruction[8:6];
-                immediate = {{10{instruction[5]}},
-                              instruction[5:0]};
+
+                immediate = {
+                    {10{instruction[5]}},
+                    instruction[5:0]
+                };
+
                 alu_src_imm = 1;
                 mem_read = 1;
                 mem_to_reg = 1;
@@ -144,8 +183,12 @@ module spectra16_decode_stage (
             4'h6: begin
                 rs2_addr = instruction[11:9];
                 rs1_addr = instruction[8:6];
-                immediate = {{10{instruction[5]}},
-                              instruction[5:0]};
+
+                immediate = {
+                    {10{instruction[5]}},
+                    instruction[5:0]
+                };
+
                 alu_src_imm = 1;
                 mem_write = 1;
             end
@@ -154,8 +197,12 @@ module spectra16_decode_stage (
             4'h7: begin
                 rs1_addr = instruction[11:9];
                 rs2_addr = instruction[8:6];
-                immediate = {{10{instruction[5]}},
-                              instruction[5:0]};
+
+                immediate = {
+                    {10{instruction[5]}},
+                    instruction[5:0]
+                };
+
                 branch_eq = 1;
             end
 
@@ -163,12 +210,16 @@ module spectra16_decode_stage (
             4'h8: begin
                 rs1_addr = instruction[11:9];
                 rs2_addr = instruction[8:6];
-                immediate = {{10{instruction[5]}},
-                              instruction[5:0]};
+
+                immediate = {
+                    {10{instruction[5]}},
+                    instruction[5:0]
+                };
+
                 branch_ne = 1;
             end
 
-            // J
+            // JUMP
             4'h9: begin
                 jump = 1;
                 immediate = {4'b0000, instruction[11:0]};
@@ -177,7 +228,9 @@ module spectra16_decode_stage (
             // LUI
             4'hA: begin
                 rd = instruction[11:9];
+
                 immediate = {instruction[8:0], 7'b0};
+
                 alu_src_imm = 1;
                 reg_write = 1;
             end
@@ -188,6 +241,7 @@ module spectra16_decode_stage (
                 jump = 1;
                 jal = 1;
                 reg_write = 1;
+
                 immediate = {4'b0000, instruction[11:0]};
             end
 
@@ -202,8 +256,10 @@ module spectra16_decode_stage (
 
         endcase
 
-        // Prevent invalid instructions from writing state
+        // Prevent invalid instructions from
+        // changing processor state.
         if (!ifid_valid) begin
+
             reg_write = 0;
             mem_read = 0;
             mem_write = 0;
@@ -212,11 +268,15 @@ module spectra16_decode_stage (
             jump = 0;
             jal = 0;
             halt = 0;
+
         end
 
     end
 
-    // 104-bit ID/EX pipeline format
+    // --------------------------------
+    // ID/EX PIPELINE BUNDLE
+    // --------------------------------
+
     assign idex_in = {
         ifid_valid,
         ifid_pc_plus_one,
@@ -241,7 +301,10 @@ module spectra16_decode_stage (
         1'b0
     };
 
-    // ID/EX pipeline register
+    // --------------------------------
+    // ID/EX PIPELINE REGISTER
+    // --------------------------------
+
     spectra16_pipeline_reg #(
         .WIDTH(104)
     ) id_ex_register (
