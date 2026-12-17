@@ -46,7 +46,7 @@ DOT8 is opcode `0xC`. It treats each source register as two signed INT8 lanes, m
 
 ## Addressing details
 
-The PC register is 16 bits wide, but the instruction memory uses only `pc[7:0]`. Data-memory addresses are also reduced to their low eight bits at the memory interface. The RTL does not implement the fault and out-of-range handling described in some earlier design drafts.
+The PC register is 16 bits wide, but the instruction memory uses only `pc[7:0]`. Data-memory addresses are also reduced to their low eight bits at the memory interface.
 
 ## Verification boundary
 
