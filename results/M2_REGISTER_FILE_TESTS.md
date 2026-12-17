@@ -25,6 +25,6 @@ R0 is writable in this design. It is not a hardwired zero register.
 
 **PASS**
 
-The register-file test was recorded as passing during development.
+The register-file testbench passed.
 
 Testbench: `testbench/tb_spectra16_regfile.v`
